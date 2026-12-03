@@ -1,0 +1,20 @@
+rules_version = '2';
+// Reglas de seguridad de la app CIVILTEC · Control de obras.
+// Cambia TU_CORREO@gmail.com por tu correo (el del administrador) antes de publicarlas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email in ['TU_CORREO@gmail.com'];
+    }
+    function enEquipo() {
+      return request.auth != null && (esAdmin() ||
+        (exists(/databases/$(database)/documents/civiltec/datos/config/equipo) &&
+         request.auth.token.email in get(/databases/$(database)/documents/civiltec/datos/config/equipo).data.correos));
+    }
+    match /civiltec/datos/{coleccion}/{id} {
+      allow read: if enEquipo();
+      // La lista del equipo solo la cambia el administrador.
+      allow write: if esAdmin() || (enEquipo() && !(coleccion == 'config' && id == 'equipo'));
+    }
+  }
+}
